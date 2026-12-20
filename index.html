@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0d0c0a">
 <meta name="description" content="Cardápio online do Bar do Pastel. Pastéis de 30 cm e mais de 50 sabores para pedir pelo WhatsApp.">
 <title>Bar do Pastel</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=checkout-direto">
 </head>
 
 <body>
@@ -925,9 +925,22 @@ Fechar pedido
 <label class="field-label" for="observacao">Observação <span>(opcional)</span></label>
 <textarea id="observacao" placeholder="Ex.: sem cebola, ponto da carne..."></textarea>
 
+<p id="whatsappInstrucao" class="checkout-help">Na conversa do WhatsApp, toque em Enviar para concluir seu pedido.</p>
+
+<div id="retornoWhatsApp" class="whatsapp-return" hidden>
+  <p id="statusWhatsAppPedido" role="status"></p>
+  <details>
+    <summary>Copiar mensagem para enviar manualmente</summary>
+    <label class="field-label" for="mensagemWhatsAppPedido">Mensagem para o Bar do Pastel (84) 98741-5810</label>
+    <textarea id="mensagemWhatsAppPedido" rows="5" readonly></textarea>
+    <button type="button" onclick="copiarMensagemPedido()">Copiar mensagem</button>
+    <p id="statusCopiaPedido" class="copy-status" role="status"></p>
+  </details>
+</div>
+
 <div class="cart-actions">
-<button onclick="voltarCarrinho()">Voltar</button>
-<button class="checkout-btn" onclick="enviarPedido()">Finalizar Pedido</button>
+<button type="button" onclick="voltarCarrinho()">Voltar</button>
+<button type="button" class="checkout-btn" aria-describedby="whatsappInstrucao" onclick="enviarPedido()">Abrir WhatsApp</button>
 </div>
 
 </div>
@@ -943,63 +956,7 @@ Fechar pedido
 </nav>
 </div> <!-- FECHA CARDÁPIO -->
 
-<dialog id="confirmacaoPedido" class="order-confirmation" aria-labelledby="confirmacaoTitulo">
-  <div class="confirmation-card">
-    <button type="button" class="confirmation-close" onclick="fecharConfirmacaoPedido()" aria-label="Fechar confirmação">×</button>
-    <span class="confirmation-kicker">Confira antes de enviar</span>
-    <h2 id="confirmacaoTitulo">Tudo certo com seu pedido?</h2>
-    <p class="confirmation-subtitle">Confira os dados e envie a mensagem na conversa do Bar do Pastel.</p>
-
-    <div class="confirmation-customer">
-      <div><span>Cliente</span><strong id="confirmacaoCliente"></strong></div>
-      <div><span>Recebimento</span><strong id="confirmacaoTipo"></strong></div>
-    </div>
-
-    <div id="confirmacaoItens" class="confirmation-items"></div>
-
-    <div class="confirmation-summary">
-      <div><span>Subtotal</span><strong id="confirmacaoSubtotal"></strong></div>
-      <div id="confirmacaoEntregaLinha"><span>Entrega</span><strong id="confirmacaoEntrega"></strong></div>
-      <div class="confirmation-total"><span>Total</span><strong id="confirmacaoTotal"></strong></div>
-    </div>
-
-    <div class="confirmation-payment">
-      <span>Forma de pagamento</span>
-      <strong id="confirmacaoPagamento"></strong>
-    </div>
-
-    <div id="confirmacaoPix" class="confirmation-pix">
-      <span>Chave PIX</span>
-      <strong>84 9 88005284</strong>
-      <small>MARIA APARECIDA GOMES</small>
-    </div>
-    <p id="confirmacaoPixAviso" class="taxa-aviso taxa-alerta" hidden>Confirme o valor da entrega pelo WhatsApp antes de pagar por PIX.</p>
-
-    <div class="confirmation-actions">
-      <button type="button" class="confirmation-back" onclick="fecharConfirmacaoPedido()">Voltar e revisar</button>
-      <button type="button" class="confirmation-send" onclick="confirmarEnvioPedido()">Abrir WhatsApp <span aria-hidden="true">→</span></button>
-    </div>
-
-    <div id="retornoWhatsApp" class="whatsapp-return" hidden>
-      <p id="statusWhatsAppPedido" role="status"></p>
-      <details>
-        <summary>Copiar mensagem para enviar manualmente</summary>
-        <label class="field-label" for="mensagemWhatsAppPedido">Mensagem para o Bar do Pastel (84) 98741-5810</label>
-        <textarea id="mensagemWhatsAppPedido" rows="5" readonly></textarea>
-        <button type="button" class="confirmation-back" onclick="copiarMensagemPedido()">Copiar mensagem</button>
-        <p id="statusCopiaPedido" class="copy-status" role="status"></p>
-      </details>
-      <button type="button" class="confirmation-back" onclick="concluirPedido()">Já enviei a mensagem · limpar carrinho</button>
-    </div>
-  </div>
-</dialog>
-
-
-
-
-
-
-<script src="script.js"></script>
+<script src="script.js?v=checkout-direto"></script>
 
 </body>
 </html>

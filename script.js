@@ -1,5 +1,4 @@
 const WHATSAPP_NUMBER = "5584987415810";
-const PRINT_API_URL = "http://192.168.1.253:3000/pedido";
 const PIX_KEY = "84 9 88005284";
 const PIX_KEY_COPY = "84988005284";
 const PIX_HOLDER = "MARIA APARECIDA GOMES";
@@ -52,7 +51,6 @@ let limite = 0;
 let nomeAtual = "";
 let precoAtual = 0;
 let textoModalAtual = "sabores";
-let pedidoPendente = null;
 
 window.onload = async () => {
   await carregarConfiguracaoLoja();
@@ -64,9 +62,8 @@ window.onload = async () => {
   configurarBusca();
   configurarMascaraTelefone();
   aplicarSelosProdutos();
-  document.getElementById("confirmacaoPedido").addEventListener("close", () => {
-    pedidoPendente = null;
-    document.body.classList.remove("confirmation-open");
+  document.getElementById("checkoutBox").addEventListener("input", () => {
+    document.getElementById("retornoWhatsApp").hidden = true;
   });
 
   const cat = document.getElementById("pasteis");
@@ -300,6 +297,7 @@ function renderCart() {
   const bottomCount = document.getElementById("bottomCount");
 
   if (!items || !totalEl || !count) return;
+  document.getElementById("retornoWhatsApp").hidden = true;
 
   let html = "";
   let qtd = 0;
@@ -422,8 +420,7 @@ async function copiarTexto(texto) {
     campo.readOnly = true;
     campo.style.position = "fixed";
     campo.style.opacity = "0";
-    const destino = document.querySelector("dialog[open]") || document.body;
-    destino.appendChild(campo);
+    document.body.appendChild(campo);
     try {
       campo.select();
       return document.execCommand("copy");
@@ -624,8 +621,7 @@ function getIconesMensagem(usarEmojis = navegadorSuportaEmojis()) {
       produtos: "◆",
       observacao: "◆",
       resumo: "◆",
-      pagamento: "◆",
-      concluido: "✓"
+      pagamento: "◆"
     };
   }
 
@@ -639,8 +635,7 @@ function getIconesMensagem(usarEmojis = navegadorSuportaEmojis()) {
     produtos: "\uD83D\uDED2",
     observacao: "\uD83D\uDCDD",
     resumo: "\uD83D\uDCB0",
-    pagamento: "\uD83D\uDCB3",
-    concluido: "\u2705"
+    pagamento: "\uD83D\uDCB3"
   };
 }
 
@@ -726,29 +721,7 @@ _Após o pagamento, envie o comprovante nesta conversa._`;
 
   return `${msg}
 ━━━━━━━━━━━━━━━━━━
-${icones.concluido} Pedido enviado pelo cardápio online`;
-}
-
-function enviarParaImpressao(dados, pedido, itens) {
-  return fetch(PRINT_API_URL, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      ...dados,
-      obs: dados.observacao,
-      itens,
-      subtotal: pedido.subtotal,
-      taxa: pedido.taxa,
-      total: pedido.total
-    })
-  })
-    .then(res => {
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    })
-    .then(() => console.log("Pedido enviado para impressão"))
-    .catch(err => console.log("Erro ao enviar para impressão:", err));
+Pedido do cardápio online`;
 }
 
 function enviarPedido() {
@@ -768,70 +741,8 @@ function enviarPedido() {
     return;
   }
 
-  const pedido = calcularPedido();
-  const msg = montarMensagemPedido(dados, pedido);
-
-  exibirConfirmacaoPedido(dados, pedido, msg);
-}
-
-function exibirConfirmacaoPedido(dados, pedido, mensagem) {
-  const itens = cart.map(item => ({ ...item }));
-  pedidoPendente = { dados, pedido, mensagem, itens };
-
-  document.getElementById("confirmacaoCliente").innerText = dados.nome;
-  document.getElementById("confirmacaoTipo").innerText = dados.tipo === "Delivery"
-    ? `${dados.tipo} • ${dados.bairro}`
-    : dados.tipo;
-  document.getElementById("confirmacaoSubtotal").innerText = formatarMoeda(pedido.subtotal);
-  document.getElementById("confirmacaoEntrega").innerText = pedido.taxaPendente
-    ? "A confirmar"
-    : formatarMoeda(pedido.taxa);
-  document.getElementById("confirmacaoTotal").innerText = pedido.taxaPendente
-    ? "A confirmar"
-    : formatarMoeda(pedido.total);
-  document.getElementById("confirmacaoPagamento").innerText = dados.pagamento;
-  document.getElementById("confirmacaoEntregaLinha").style.display = dados.tipo === "Delivery" ? "flex" : "none";
-  const pix = dados.pagamento === "Pix";
-  document.getElementById("confirmacaoPix").style.display = pix && !pedido.taxaPendente ? "grid" : "none";
-  document.getElementById("confirmacaoPixAviso").hidden = !pix || !pedido.taxaPendente;
-
-  const lista = document.getElementById("confirmacaoItens");
-  lista.innerHTML = "";
-  itens.forEach(item => {
-    const linha = document.createElement("div");
-    const nome = document.createElement("span");
-    const valor = document.createElement("strong");
-    nome.innerText = `${item.qtd}x ${item.nome}`;
-    valor.innerText = formatarMoeda(item.preco * item.qtd);
-    linha.append(nome, valor);
-    lista.appendChild(linha);
-  });
-
-  const modal = document.getElementById("confirmacaoPedido");
-  document.getElementById("retornoWhatsApp").hidden = true;
-  document.querySelector("#retornoWhatsApp details").open = false;
-  document.getElementById("statusCopiaPedido").textContent = "";
-  document.getElementById("mensagemWhatsAppPedido").value = mensagem;
-  modal.querySelector(".confirmation-card").scrollTop = 0;
-  document.body.classList.add("confirmation-open");
-  modal.showModal();
-}
-
-function fecharConfirmacaoPedido() {
-  document.getElementById("confirmacaoPedido").close();
-}
-
-function confirmarEnvioPedido() {
-  if (!pedidoPendente) return;
-
-  const horario = getHorarioFuncionamento();
-  if (!horario.aberto) {
-    alert(horario.mensagem);
-    verificarHorario();
-    return;
-  }
-
-  const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(pedidoPendente.mensagem)}`;
+  const mensagem = montarMensagemPedido(dados, calcularPedido());
+  const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(mensagem)}`;
   let abriu = false;
   try {
     const aba = window.open("about:blank", "_blank");
@@ -845,31 +756,21 @@ function confirmarEnvioPedido() {
   }
 
   const retorno = document.getElementById("retornoWhatsApp");
+  document.getElementById("mensagemWhatsAppPedido").value = mensagem;
+  document.getElementById("statusCopiaPedido").textContent = "";
+  retorno.querySelector("details").open = !abriu;
+  document.getElementById("statusWhatsAppPedido").textContent = abriu ? "" :
+    "O WhatsApp não abriu. Tente novamente ou copie a mensagem abaixo. Seu carrinho foi mantido.";
   retorno.hidden = false;
-  document.getElementById("statusWhatsAppPedido").textContent = abriu
-    ? "Toque em Enviar no WhatsApp. O carrinho só será limpo quando você confirmar aqui que enviou a mensagem."
-    : "O WhatsApp não abriu. Tente novamente ou copie a mensagem abaixo para enviar pelo aplicativo. Seu carrinho está salvo.";
-  retorno.scrollIntoView({ block: "nearest" });
+  if (!abriu) retorno.scrollIntoView({ block: "start" });
 }
 
 async function copiarMensagemPedido() {
-  if (!pedidoPendente) return;
-  const copiou = await copiarTexto(pedidoPendente.mensagem);
+  const campo = document.getElementById("mensagemWhatsAppPedido");
+  const copiou = await copiarTexto(campo.value);
   document.getElementById("statusCopiaPedido").textContent = copiou
     ? "Mensagem copiada. Cole na conversa do Bar do Pastel."
     : "Não foi possível copiar automaticamente. Selecione o texto acima e copie manualmente.";
-}
-
-function concluirPedido() {
-  if (!pedidoPendente || document.getElementById("retornoWhatsApp").hidden) return;
-  const { dados, pedido, itens } = pedidoPendente;
-  pedidoPendente = null;
-  if (!pedido.taxaPendente) enviarParaImpressao(dados, pedido, itens);
-  cart = [];
-  salvarCarrinho();
-  fecharConfirmacaoPedido();
-  renderCart();
-  voltarCarrinho();
 }
 
 function mostrarFeedback(msg) {
