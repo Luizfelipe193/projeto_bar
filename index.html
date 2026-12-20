@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0d0c0a">
+<meta name="description" content="Cardápio online do Bar do Pastel. Pastéis de 30 cm e mais de 50 sabores para pedir pelo WhatsApp.">
 <title>Bar do Pastel</title>
 <link rel="stylesheet" href="style.css">
 </head>
@@ -12,17 +14,25 @@
 <!-- HOME -->
 <section id="home" class="home">
 
-<img src="img/logo.png" class="logo-home">
+<div class="home-content">
+<span class="home-eyebrow">Desde a primeira mordida, inesquecível</span>
+<img src="img/logo.png" class="logo-home" alt="Logo do Bar do Pastel">
 <div id="statusLoja" class="status-loja">Verificando...</div>
 
-<h1>Bem-vindo ao Bar do Pastel</h1>
-<h1>30cm e mais de 50 sabores incríveis 🍴</h1>
+<h1>O pastel que chega<br><span>com 30 cm de sabor.</span></h1>
+<p class="home-subtitle">Mais de 50 combinações, recheio de verdade e pedido fácil pelo WhatsApp.</p>
+
+<div class="home-highlights" aria-label="Destaques">
+  <span><strong>30 cm</strong> bem recheado</span>
+  <span><strong>+50</strong> sabores</span>
+  <span><strong>Rápido</strong> e prático</span>
+</div>
 
 <div class="home-buttons">
-<button onclick="abrirCardapioTela()">📋 Ver Cardápio</button>
+<button class="home-primary" onclick="abrirCardapioTela()"><span>Ver cardápio</span><b>→</b></button>
 
 <a href="https://wa.me/5584987415810" target="_blank">
-<button>💬 WhatsApp</button>
+<button>💬 Falar no WhatsApp</button>
 </a>
 
 <a href="https://www.instagram.com/bardopastelnatalrn/" target="_blank" class="btn-main">
@@ -32,6 +42,7 @@
 <a href="https://www.google.com/maps/place/Bar+do+Pastel/@-5.8060237,-35.2232743" target="_blank" class="btn-main">
 📍 Localização
 </a>
+</div>
 </div>
 
 </section>
@@ -56,8 +67,65 @@
 </header>
 
 <section class="hero">
-<h1>Mais de 50 Sabores</h1>
-<p>Escolha seu pastel favorito e peça agora.</p>
+<span class="hero-kicker">Feito do seu jeito</span>
+<h1>Mais de 50 sabores para escolher</h1>
+<p>Encontre seu favorito, adicione ao carrinho e envie o pedido em poucos passos.</p>
+</section>
+
+<section class="featured-section" aria-labelledby="featuredTitle">
+  <div class="section-heading">
+    <div>
+      <span>Favoritos da casa</span>
+      <h2 id="featuredTitle">Os mais pedidos</h2>
+    </div>
+    <p>Escolhas que fazem sucesso por aqui.</p>
+  </div>
+
+  <div class="featured-grid">
+    <article class="featured-card featured-share">
+      <span class="featured-badge">Para compartilhar</span>
+      <div class="featured-symbol" aria-hidden="true">12</div>
+      <h3>Mini Pastéis Mistos</h3>
+      <p>Uma seleção com 12 unidades para dividir.</p>
+      <div class="featured-footer">
+        <strong>R$ 25,00</strong>
+        <button onclick="addItem('Mini Pastéis Mistos 12 unidades',25)">Adicionar</button>
+      </div>
+    </article>
+
+    <article class="featured-card featured-shrimp">
+      <span class="featured-badge">Mais pedido</span>
+      <div class="featured-symbol" aria-hidden="true">★</div>
+      <h3>Camarão Especial</h3>
+      <p>Camarão ao molho branco em uma combinação especial.</p>
+      <div class="featured-footer">
+        <strong>R$ 20,00</strong>
+        <button onclick="addItem('Camarão Especial',20)">Adicionar</button>
+      </div>
+    </article>
+
+    <article class="featured-card featured-custom">
+      <span class="featured-badge">Monte do seu jeito</span>
+      <div class="featured-symbol" aria-hidden="true">5</div>
+      <h3>Disco Voador</h3>
+      <p>Escolha até cinco sabores no mesmo pastel.</p>
+      <div class="featured-footer">
+        <strong>R$ 27,00</strong>
+        <button onclick="abrirModalSabores('Disco Voador',27,5)">Escolher</button>
+      </div>
+    </article>
+
+    <article class="featured-card featured-full">
+      <span class="featured-badge">Bem recheado</span>
+      <div class="featured-symbol" aria-hidden="true">+</div>
+      <h3>Bomba</h3>
+      <p>Carne, ovo, cebola e queijo em 30 cm de sabor.</p>
+      <div class="featured-footer">
+        <strong>R$ 16,00</strong>
+        <button onclick="addItem('Bomba',16)">Adicionar</button>
+      </div>
+    </article>
+  </div>
 </section>
 
 
@@ -84,6 +152,7 @@
 <!-- CARDÁPIO COMPLETO RESTAURADO + MODAL -->
 
 <div class="container">
+<p id="buscaSemResultados" class="search-empty" role="status" hidden>Nenhum produto encontrado. Tente buscar por outro nome ou ingrediente.</p>
 
 <div class="categoria-box" id="pasteis">
 
@@ -712,6 +781,8 @@ Adicionar
 </div>
 </div>
 
+</div> <!-- FECHA CONTAINER -->
+
 <!-- MODAL -->
 <div id="modalSabores" class="modal">
 <div class="modal-content">
@@ -728,12 +799,12 @@ Adicionar
 
 
 <!-- BOTÃO FLUTUANTE CARRINHO -->
-<div class="cart-btn" onclick="toggleCart()">
+<button type="button" class="cart-btn" onclick="toggleCart()">
 <span class="cart-icon">🛒</span>
 <span class="cart-label">Carrinho</span>
 <strong id="cartSubtotal">R$ 0,00</strong>
 <span id="count" class="cart-count">0</span>
-</div>
+</button>
 
 <!-- CARRINHO -->
 <div id="cart" class="cart">
@@ -766,11 +837,18 @@ Fechar pedido
 <!-- CHECKOUT -->
 <div id="checkoutBox" style="display:none;">
 
-<h2>Finalizar Pedido</h2>
+<div class="checkout-heading">
+  <span>Última etapa</span>
+  <h2>Finalizar pedido</h2>
+  <p>Preencha seus dados e confira a forma de pagamento.</p>
+</div>
 
-<input id="nome" placeholder="Seu nome" autocomplete="name">
-<input id="fone" placeholder="Telefone" type="tel" autocomplete="tel">
+<label class="field-label" for="nome">Seu nome</label>
+<input id="nome" placeholder="Como podemos chamar você?" autocomplete="name">
+<label class="field-label" for="fone">Telefone</label>
+<input id="fone" placeholder="(84) 99999-9999" type="tel" autocomplete="tel">
 
+<label class="field-label" for="tipo">Como deseja receber?</label>
 <select id="tipo" onchange="showEndereco()">
 <option value="Delivery">Delivery</option>
 <option value="Retirada">Retirada</option>
@@ -821,17 +899,31 @@ Fechar pedido
 
 </div>
 
+<label class="field-label" for="pagamento">Forma de pagamento</label>
 <select id="pagamento">
 <option>Pix</option>
 <option>Cartão</option>
 <option>Dinheiro</option>
 </select>
 
+<div id="pixBox" class="pix-box" aria-live="polite">
+  <div class="pix-icon" aria-hidden="true">◆</div>
+  <div class="pix-content">
+    <span>Chave PIX (celular)</span>
+    <strong id="pixChave">84 9 88005284</strong>
+    <small>MARIA APARECIDA GOMES</small>
+  </div>
+  <button type="button" class="pix-copy" onclick="copiarChavePix()">Copiar</button>
+</div>
+<p id="pixAviso" class="taxa-aviso taxa-alerta" hidden>Confirme o valor da entrega pelo WhatsApp antes de pagar por PIX.</p>
+<p id="pixCopiaStatus" class="copy-status" role="status"></p>
+
 <div id="trocoBox" class="troco-box" style="display:none;">
 <input id="troco" placeholder="Troco para quanto?">
 </div>
 
-<textarea id="observacao" placeholder="Observação (opcional)"></textarea>
+<label class="field-label" for="observacao">Observação <span>(opcional)</span></label>
+<textarea id="observacao" placeholder="Ex.: sem cebola, ponto da carne..."></textarea>
 
 <div class="cart-actions">
 <button onclick="voltarCarrinho()">Voltar</button>
@@ -850,6 +942,57 @@ Fechar pedido
   <a href="https://www.instagram.com/bardopastelnatalrn/" target="_blank" rel="noopener">Instagram</a>
 </nav>
 </div> <!-- FECHA CARDÁPIO -->
+
+<dialog id="confirmacaoPedido" class="order-confirmation" aria-labelledby="confirmacaoTitulo">
+  <div class="confirmation-card">
+    <button type="button" class="confirmation-close" onclick="fecharConfirmacaoPedido()" aria-label="Fechar confirmação">×</button>
+    <span class="confirmation-kicker">Confira antes de enviar</span>
+    <h2 id="confirmacaoTitulo">Tudo certo com seu pedido?</h2>
+    <p class="confirmation-subtitle">Confira os dados e envie a mensagem na conversa do Bar do Pastel.</p>
+
+    <div class="confirmation-customer">
+      <div><span>Cliente</span><strong id="confirmacaoCliente"></strong></div>
+      <div><span>Recebimento</span><strong id="confirmacaoTipo"></strong></div>
+    </div>
+
+    <div id="confirmacaoItens" class="confirmation-items"></div>
+
+    <div class="confirmation-summary">
+      <div><span>Subtotal</span><strong id="confirmacaoSubtotal"></strong></div>
+      <div id="confirmacaoEntregaLinha"><span>Entrega</span><strong id="confirmacaoEntrega"></strong></div>
+      <div class="confirmation-total"><span>Total</span><strong id="confirmacaoTotal"></strong></div>
+    </div>
+
+    <div class="confirmation-payment">
+      <span>Forma de pagamento</span>
+      <strong id="confirmacaoPagamento"></strong>
+    </div>
+
+    <div id="confirmacaoPix" class="confirmation-pix">
+      <span>Chave PIX</span>
+      <strong>84 9 88005284</strong>
+      <small>MARIA APARECIDA GOMES</small>
+    </div>
+    <p id="confirmacaoPixAviso" class="taxa-aviso taxa-alerta" hidden>Confirme o valor da entrega pelo WhatsApp antes de pagar por PIX.</p>
+
+    <div class="confirmation-actions">
+      <button type="button" class="confirmation-back" onclick="fecharConfirmacaoPedido()">Voltar e revisar</button>
+      <button type="button" class="confirmation-send" onclick="confirmarEnvioPedido()">Abrir WhatsApp <span aria-hidden="true">→</span></button>
+    </div>
+
+    <div id="retornoWhatsApp" class="whatsapp-return" hidden>
+      <p id="statusWhatsAppPedido" role="status"></p>
+      <details>
+        <summary>Copiar mensagem para enviar manualmente</summary>
+        <label class="field-label" for="mensagemWhatsAppPedido">Mensagem para o Bar do Pastel (84) 98741-5810</label>
+        <textarea id="mensagemWhatsAppPedido" rows="5" readonly></textarea>
+        <button type="button" class="confirmation-back" onclick="copiarMensagemPedido()">Copiar mensagem</button>
+        <p id="statusCopiaPedido" class="copy-status" role="status"></p>
+      </details>
+      <button type="button" class="confirmation-back" onclick="concluirPedido()">Já enviei a mensagem · limpar carrinho</button>
+    </div>
+  </div>
+</dialog>
 
 
 

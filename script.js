@@ -1,5 +1,8 @@
 const WHATSAPP_NUMBER = "5584987415810";
 const PRINT_API_URL = "http://192.168.1.253:3000/pedido";
+const PIX_KEY = "84 9 88005284";
+const PIX_KEY_COPY = "84988005284";
+const PIX_HOLDER = "MARIA APARECIDA GOMES";
 const OPEN_MINUTES = (17 * 60) + 40;
 const CLOSE_MINUTES = (23 * 60) + 20;
 const CLOSED_WEEKDAY = 1; // Segunda-feira.
@@ -8,7 +11,7 @@ let configuracaoLoja = {
   datasAbertasExcepcionalmente: []
 };
 
-let cart = JSON.parse(localStorage.getItem("cart")) || [];
+let cart = carregarCarrinho();
 
 const taxas = {
   "Alecrim": 5,
@@ -49,6 +52,7 @@ let limite = 0;
 let nomeAtual = "";
 let precoAtual = 0;
 let textoModalAtual = "sabores";
+let pedidoPendente = null;
 
 window.onload = async () => {
   await carregarConfiguracaoLoja();
@@ -59,6 +63,11 @@ window.onload = async () => {
   atualizarTaxaAviso();
   configurarBusca();
   configurarMascaraTelefone();
+  aplicarSelosProdutos();
+  document.getElementById("confirmacaoPedido").addEventListener("close", () => {
+    pedidoPendente = null;
+    document.body.classList.remove("confirmation-open");
+  });
 
   const cat = document.getElementById("pasteis");
   if (cat) cat.classList.add("active");
@@ -71,6 +80,7 @@ document.addEventListener("change", e => {
   if (e.target.id === "bairro" || e.target.id === "tipo") {
     renderCart();
     atualizarTaxaAviso();
+    showTroco();
   }
 
   if (e.target.id === "pagamento") {
@@ -80,8 +90,26 @@ document.addEventListener("change", e => {
 
 setInterval(verificarHorario, 30000);
 
+function carregarCarrinho() {
+  try {
+    const itens = JSON.parse(localStorage.getItem("cart"));
+    if (Array.isArray(itens)) {
+      return itens.filter(item => item && typeof item.nome === "string"
+        && Number.isFinite(item.preco) && Number.isInteger(item.qtd) && item.qtd > 0);
+    }
+  } catch (erro) {
+    console.warn("Não foi possível recuperar o carrinho salvo.", erro);
+  }
+  return [];
+}
+
 function salvarCarrinho() {
-  localStorage.setItem("cart", JSON.stringify(cart));
+  try {
+    if (cart.length) localStorage.setItem("cart", JSON.stringify(cart));
+    else localStorage.removeItem("cart");
+  } catch (erro) {
+    console.warn("Não foi possível salvar o carrinho no navegador.", erro);
+  }
 }
 
 function formatarMoeda(valor) {
@@ -102,6 +130,29 @@ function normalizarTexto(texto) {
     .toLowerCase()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "");
+}
+
+function aplicarSelosProdutos() {
+  const selos = {
+    "mini pasteis mistos (12 unidades)": "Para compartilhar",
+    "montanha": "Especial da casa",
+    "bomba": "Bem recheado",
+    "camarao especial": "Mais pedido",
+    "disco voador": "Monte do seu jeito"
+  };
+
+  document.querySelectorAll(".categoria-box .card").forEach(card => {
+    const titulo = card.querySelector(":scope > h3");
+    if (!titulo) return;
+
+    const selo = selos[normalizarTexto(titulo.innerText.trim())];
+    if (!selo || card.querySelector(":scope > .product-badge")) return;
+
+    const badge = document.createElement("span");
+    badge.className = "product-badge";
+    badge.innerText = selo;
+    card.prepend(badge);
+  });
 }
 
 async function carregarConfiguracaoLoja() {
@@ -163,7 +214,8 @@ function calcularPedido() {
   return {
     subtotal,
     taxa,
-    total: subtotal + taxa
+    total: subtotal + taxa,
+    taxaPendente: tipo === "Delivery" && bairro === "Outro"
   };
 }
 
@@ -258,7 +310,7 @@ function renderCart() {
 
     html += `
 <div class="cart-item">
-<b>${item.nome}</b><br>
+<b></b><br>
 
 <button onclick="alterarQtd(${index},'menos')">-</button>
 ${item.qtd}
@@ -274,10 +326,13 @@ ${item.qtd}
   const pedido = calcularPedido();
 
   items.innerHTML = html || "<p>Seu carrinho está vazio.</p>";
+  items.querySelectorAll(".cart-item > b").forEach((titulo, index) => {
+    titulo.textContent = cart[index].nome;
+  });
   totalEl.innerHTML = `
 Subtotal: ${formatarMoeda(pedido.subtotal)}<br>
-Taxa: ${formatarMoeda(pedido.taxa)}<br>
-<b>Total: ${formatarMoeda(pedido.total)}</b>
+Taxa: ${pedido.taxaPendente ? "A confirmar" : formatarMoeda(pedido.taxa)}<br>
+<b>Total: ${pedido.taxaPendente ? "A confirmar após a taxa de entrega" : formatarMoeda(pedido.total)}</b>
 `;
   count.innerHTML = qtd;
   if (bottomCount) bottomCount.innerHTML = qtd;
@@ -340,15 +395,53 @@ function showEndereco() {
 function showTroco() {
   const pagamento = document.getElementById("pagamento")?.value;
   const trocoBox = document.getElementById("trocoBox");
+  const pixBox = document.getElementById("pixBox");
 
   if (!trocoBox) return;
 
   trocoBox.style.display = pagamento === "Dinheiro" ? "block" : "none";
+  const pixPendente = pagamento === "Pix" && calcularPedido().taxaPendente;
+  pixBox.style.display = pagamento === "Pix" && !pixPendente ? "flex" : "none";
+  document.getElementById("pixAviso").hidden = !pixPendente;
+  document.getElementById("pixCopiaStatus").textContent = "";
 
   if (pagamento !== "Dinheiro") {
     const troco = document.getElementById("troco");
     if (troco) troco.value = "";
   }
+}
+
+async function copiarTexto(texto) {
+  try {
+    await navigator.clipboard.writeText(texto);
+    return true;
+  } catch (erro) {
+    const focoAnterior = document.activeElement;
+    const campo = document.createElement("textarea");
+    campo.value = texto;
+    campo.readOnly = true;
+    campo.style.position = "fixed";
+    campo.style.opacity = "0";
+    const destino = document.querySelector("dialog[open]") || document.body;
+    destino.appendChild(campo);
+    try {
+      campo.select();
+      return document.execCommand("copy");
+    } catch (falha) {
+      return false;
+    } finally {
+      campo.remove();
+      focoAnterior?.focus();
+    }
+  }
+}
+
+async function copiarChavePix() {
+  const copiou = await copiarTexto(PIX_KEY_COPY);
+  const status = document.getElementById("pixCopiaStatus");
+  status.textContent = copiou
+    ? "Chave PIX copiada."
+    : "Não foi possível copiar. Selecione a chave acima para copiar manualmente.";
 }
 
 function atualizarTaxaAviso() {
@@ -418,6 +511,8 @@ function configurarBusca() {
 function filtrarCardapio(termo) {
   const busca = normalizarTexto(termo.trim());
   const categorias = document.querySelectorAll(".categoria-box");
+  const aviso = document.getElementById("buscaSemResultados");
+  aviso.hidden = true;
 
   if (!busca) {
     const ativo = document.querySelector(".menu-categorias button.active");
@@ -434,19 +529,22 @@ function filtrarCardapio(termo) {
     return;
   }
 
+  let encontrouProduto = false;
   categorias.forEach(cat => {
     let encontrouNaCategoria = false;
 
     cat.classList.add("active", "search-active");
     cat.querySelectorAll(".card").forEach(card => {
-      const texto = normalizarTexto(card.innerText);
+      const texto = normalizarTexto(card.textContent);
       const encontrou = texto.includes(busca);
       card.style.display = encontrou ? "" : "none";
       if (encontrou) encontrouNaCategoria = true;
     });
 
     cat.style.display = encontrouNaCategoria ? "block" : "none";
+    if (encontrouNaCategoria) encontrouProduto = true;
   });
+  aviso.hidden = encontrouProduto;
 }
 
 function validarCheckout(dados) {
@@ -607,7 +705,7 @@ ${icones.resumo} *RESUMO DO PEDIDO*
   }
 
   msg += `
-*TOTAL: ${formatarMoeda(pedido.total)}*
+*TOTAL: ${pedido.taxaPendente ? "A confirmar após a taxa de entrega" : formatarMoeda(pedido.total)}*
 
 ${icones.pagamento} *PAGAMENTO*
 *Forma:* ${dados.pagamento}`;
@@ -617,12 +715,21 @@ ${icones.pagamento} *PAGAMENTO*
 *Troco para:* ${dados.troco || "Não informado"}`;
   }
 
+  if (dados.pagamento === "Pix") {
+    msg += `
+
+*DADOS PARA PAGAMENTO PIX*
+*Chave:* ${PIX_KEY}
+*Nome:* ${PIX_HOLDER}${pedido.taxaPendente ? "\n_Aguarde a confirmação do valor da entrega antes de pagar._" : ""}
+_Após o pagamento, envie o comprovante nesta conversa._`;
+  }
+
   return `${msg}
 ━━━━━━━━━━━━━━━━━━
 ${icones.concluido} Pedido enviado pelo cardápio online`;
 }
 
-function enviarParaImpressao(dados, pedido) {
+function enviarParaImpressao(dados, pedido, itens) {
   return fetch(PRINT_API_URL, {
     method: "POST",
     headers: {
@@ -631,13 +738,15 @@ function enviarParaImpressao(dados, pedido) {
     body: JSON.stringify({
       ...dados,
       obs: dados.observacao,
-      itens: cart,
+      itens,
       subtotal: pedido.subtotal,
       taxa: pedido.taxa,
       total: pedido.total
     })
   })
-    .then(res => res.json())
+    .then(res => {
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    })
     .then(() => console.log("Pedido enviado para impressão"))
     .catch(err => console.log("Erro ao enviar para impressão:", err));
 }
@@ -662,11 +771,103 @@ function enviarPedido() {
   const pedido = calcularPedido();
   const msg = montarMensagemPedido(dados, pedido);
 
-  enviarParaImpressao(dados, pedido);
-  window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`);
+  exibirConfirmacaoPedido(dados, pedido, msg);
+}
 
+function exibirConfirmacaoPedido(dados, pedido, mensagem) {
+  const itens = cart.map(item => ({ ...item }));
+  pedidoPendente = { dados, pedido, mensagem, itens };
+
+  document.getElementById("confirmacaoCliente").innerText = dados.nome;
+  document.getElementById("confirmacaoTipo").innerText = dados.tipo === "Delivery"
+    ? `${dados.tipo} • ${dados.bairro}`
+    : dados.tipo;
+  document.getElementById("confirmacaoSubtotal").innerText = formatarMoeda(pedido.subtotal);
+  document.getElementById("confirmacaoEntrega").innerText = pedido.taxaPendente
+    ? "A confirmar"
+    : formatarMoeda(pedido.taxa);
+  document.getElementById("confirmacaoTotal").innerText = pedido.taxaPendente
+    ? "A confirmar"
+    : formatarMoeda(pedido.total);
+  document.getElementById("confirmacaoPagamento").innerText = dados.pagamento;
+  document.getElementById("confirmacaoEntregaLinha").style.display = dados.tipo === "Delivery" ? "flex" : "none";
+  const pix = dados.pagamento === "Pix";
+  document.getElementById("confirmacaoPix").style.display = pix && !pedido.taxaPendente ? "grid" : "none";
+  document.getElementById("confirmacaoPixAviso").hidden = !pix || !pedido.taxaPendente;
+
+  const lista = document.getElementById("confirmacaoItens");
+  lista.innerHTML = "";
+  itens.forEach(item => {
+    const linha = document.createElement("div");
+    const nome = document.createElement("span");
+    const valor = document.createElement("strong");
+    nome.innerText = `${item.qtd}x ${item.nome}`;
+    valor.innerText = formatarMoeda(item.preco * item.qtd);
+    linha.append(nome, valor);
+    lista.appendChild(linha);
+  });
+
+  const modal = document.getElementById("confirmacaoPedido");
+  document.getElementById("retornoWhatsApp").hidden = true;
+  document.querySelector("#retornoWhatsApp details").open = false;
+  document.getElementById("statusCopiaPedido").textContent = "";
+  document.getElementById("mensagemWhatsAppPedido").value = mensagem;
+  modal.querySelector(".confirmation-card").scrollTop = 0;
+  document.body.classList.add("confirmation-open");
+  modal.showModal();
+}
+
+function fecharConfirmacaoPedido() {
+  document.getElementById("confirmacaoPedido").close();
+}
+
+function confirmarEnvioPedido() {
+  if (!pedidoPendente) return;
+
+  const horario = getHorarioFuncionamento();
+  if (!horario.aberto) {
+    alert(horario.mensagem);
+    verificarHorario();
+    return;
+  }
+
+  const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(pedidoPendente.mensagem)}`;
+  let abriu = false;
+  try {
+    const aba = window.open("about:blank", "_blank");
+    if (aba && !aba.closed) {
+      aba.opener = null;
+      aba.location.replace(url);
+      abriu = true;
+    }
+  } catch (erro) {
+    console.warn("Não foi possível abrir o WhatsApp.", erro);
+  }
+
+  const retorno = document.getElementById("retornoWhatsApp");
+  retorno.hidden = false;
+  document.getElementById("statusWhatsAppPedido").textContent = abriu
+    ? "Toque em Enviar no WhatsApp. O carrinho só será limpo quando você confirmar aqui que enviou a mensagem."
+    : "O WhatsApp não abriu. Tente novamente ou copie a mensagem abaixo para enviar pelo aplicativo. Seu carrinho está salvo.";
+  retorno.scrollIntoView({ block: "nearest" });
+}
+
+async function copiarMensagemPedido() {
+  if (!pedidoPendente) return;
+  const copiou = await copiarTexto(pedidoPendente.mensagem);
+  document.getElementById("statusCopiaPedido").textContent = copiou
+    ? "Mensagem copiada. Cole na conversa do Bar do Pastel."
+    : "Não foi possível copiar automaticamente. Selecione o texto acima e copie manualmente.";
+}
+
+function concluirPedido() {
+  if (!pedidoPendente || document.getElementById("retornoWhatsApp").hidden) return;
+  const { dados, pedido, itens } = pedidoPendente;
+  pedidoPendente = null;
+  if (!pedido.taxaPendente) enviarParaImpressao(dados, pedido, itens);
   cart = [];
-  localStorage.removeItem("cart");
+  salvarCarrinho();
+  fecharConfirmacaoPedido();
   renderCart();
   voltarCarrinho();
 }
@@ -782,6 +983,7 @@ function fecharCarrinho() {
 function mostrarCategoria(id, botao) {
   const busca = document.getElementById("buscaCardapio");
   if (busca) busca.value = "";
+  document.getElementById("buscaSemResultados").hidden = true;
 
   document.querySelectorAll(".categoria-box").forEach(el => {
     el.classList.remove("active");
